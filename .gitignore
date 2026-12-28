@@ -1,0 +1,61 @@
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.json.key
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+
+# IDE
+.vscode/
+.idea/
+
+# Operating system
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Terraform
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# Spark and Airflow
+spark-warehouse/
+metastore_db/
+airflow.db
+airflow.cfg
+logs/
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+*.log
+
+# Generated data
+data/generated/
+data/raw/
+data/processed/
+*.parquet
+*.csv
+*.avro

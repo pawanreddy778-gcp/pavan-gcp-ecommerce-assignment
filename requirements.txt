@@ -1,0 +1,38 @@
+# Google Cloud SDK clients
+google-cloud-storage
+google-cloud-bigquery
+google-cloud-secret-manager
+google-cloud-logging
+google-cloud-monitoring
+google-cloud-run
+
+# API development
+fastapi
+uvicorn[standard]
+pydantic
+httpx
+
+# Data processing
+pyspark
+pandas
+pyarrow
+
+# Orchestration
+apache-airflow
+apache-airflow-providers-google
+
+# Synthetic data generation
+Faker
+
+# Configuration and utilities
+python-dotenv
+PyYAML
+tenacity
+
+# Testing
+pytest
+pytest-cov
+pytest-mock
+
+# Code quality
+ruff
