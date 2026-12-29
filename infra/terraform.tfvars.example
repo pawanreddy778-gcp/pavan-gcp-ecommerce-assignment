@@ -1,0 +1,4 @@
+project_id  = "pavan-gcp-ecommerce-assignment"
+region      = "asia-south1"
+zone        = "asia-south1-a"
+environment = "dev"
