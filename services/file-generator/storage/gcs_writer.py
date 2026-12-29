@@ -15,6 +15,9 @@ class GCSWriter:
         self.client = storage.Client(project=project_id or None)
         self.bucket = self.client.bucket(bucket_name)
 
+    def published(self, object_name: str) -> bool:
+        return self.bucket.blob(object_name + "._SUCCESS").exists()
+
     @staticmethod
     def sha256_file(path: str) -> str:
         digest = hashlib.sha256()
@@ -28,15 +31,11 @@ class GCSWriter:
         checksum = self.sha256_file(local_path)
         blob = self.bucket.blob(object_name)
 
-        # A GCS object becomes visible after its upload finalizes.
-        # Unique run paths prevent one run overwriting another.
+        # A GCS object becomes visible only after its upload finalizes. An
+        # object without a marker is a failed attempt and is safe to replace.
         blob.upload_from_filename(
             local_path,
-            content_type=(
-                "application/json" if file_format == "json"
-                else "text/csv"
-            ),
-            if_generation_match=0,
+            content_type="application/json" if file_format == "json" else "text/csv",
             checksum="auto",
         )
 

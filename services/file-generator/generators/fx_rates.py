@@ -1,25 +1,11 @@
-from datetime import datetime, timezone
-
-
-def generate_fx_rates(settings):
-    rates = {
-        "date": settings.data_date.isoformat(),
-        "base_currency": "USD",
-        "rates_to_usd": {
-            "USD": 1.0,
-            "EUR": 1.08,
-            "GBP": 1.27,
-            "INR": 0.012,
-        },
-        "updated_at": datetime.combine(
-            settings.data_date,
-            datetime.min.time(),
-            tzinfo=timezone.utc,
-        ).isoformat().replace("+00:00", "Z"),
-    }
-
+def generate_fx_rates(settings, target_date=None):
+    day = target_date or settings.data_date
+    rates = {"USD": 1.0, "EUR": 1.08, "GBP": 1.27, "INR": 0.012}
     if settings.missing_fx_rate:
-        # Simulate an unavailable currency rate without silently substituting it.
-        rates["rates_to_usd"].pop("INR")
-
-    return rates
+        rates.pop("INR")
+    return {
+        "date": day.isoformat(),
+        "base_currency": "USD",
+        "rates_to_usd": rates,
+        "updated_at": f"{day.isoformat()}T00:00:00Z",
+    }

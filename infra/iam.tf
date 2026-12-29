@@ -1,7 +1,7 @@
 # File generator: write generated files to landing
 resource "google_storage_bucket_iam_member" "file_generator_landing" {
   bucket = google_storage_bucket.landing.name
-  role   = "roles/storage.objectCreator"
+  role   = "roles/storage.objectUser"
   member = "serviceAccount:${google_service_account.application["file_generator"].email}"
 }
 
