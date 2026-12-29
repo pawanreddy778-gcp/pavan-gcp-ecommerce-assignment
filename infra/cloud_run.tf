@@ -23,7 +23,7 @@ resource "google_cloud_run_v2_service" "orders_api" {
     max_instance_request_concurrency = 20
 
     containers {
-      image = "${var.region}-docker.pkg.dev/${var.project_id}/ecommerce-apps/orders-api:v1"
+      image = "${var.region}-docker.pkg.dev/${var.project_id}/ecommerce-apps/orders-api:v2"
 
       ports {
         container_port = 8080
@@ -54,12 +54,12 @@ resource "google_cloud_run_v2_service" "orders_api" {
 
       env {
         name  = "DATASET_ORDERS"
-        value = "1000000"
+        value = "1500000"
       }
 
       env {
         name  = "DATASET_DAYS"
-        value = "60"
+        value = "90"
       }
 
       env {

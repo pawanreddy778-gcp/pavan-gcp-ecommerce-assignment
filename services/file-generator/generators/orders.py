@@ -24,7 +24,7 @@ def generate_order_items(settings, target_date: date, correction: int = 0):
 
     for index in range(settings.orders_per_day):
         order_number = (
-            (target_date - date(2026, 1, 1)).days * settings.orders_per_day
+            (target_date - date(2026, 10, 25)).days * settings.orders_per_day
             + index + 1
         )
         order_id = f"ORD-{order_number:010d}"
