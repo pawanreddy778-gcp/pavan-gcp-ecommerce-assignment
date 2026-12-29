@@ -1,0 +1,6 @@
+2026-12-29T10:20:35.968593Z	Traceback (most recent call last):
+  File "/app/main.py", line 284, in <module>
+    run_extraction()
+  File "/app/main.py", line 251, in run_extraction
+    raise RuntimeError(
+RuntimeError: Intentional test interruption after 50 page(s)
