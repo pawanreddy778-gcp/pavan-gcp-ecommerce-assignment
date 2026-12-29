@@ -37,24 +37,11 @@ class FakeSecretManager:
 
 class FakeAPIPage:
     def __init__(self, page_number):
-        next_page = (
-            page_number + 1
-            if page_number < 75
-            else None
-        )
-
         self.payload = {
-            "data": [
-                {"order_id": f"ORD-{page_number:04d}"}
-            ],
-            "pagination": {
-                "page": page_number,
-                "page_size": 500,
-                "returned": 1,
-                "total_matching": 75,
-                "has_more": next_page is not None,
-                "next_page": next_page,
-            },
+            "data": [{"order_id": f"ORD-{page_number:04d}"}],
+            "next_page_token": (
+                f"t{page_number + 1}" if page_number < 75 else None
+            ),
         }
 
         self.raw_body = json.dumps(
@@ -83,8 +70,9 @@ class FakeAPIClient:
         self,
         updated_after,
         updated_before,
-        page=1,
+        page_token=None,
     ):
+        page = int(page_token[1:]) if page_token else 1
         self.pages_requested.append(page)
         return FakeAPIPage(page)
 
@@ -228,7 +216,7 @@ def test_resume_after_interruption_at_page_50(monkeypatch):
     checkpoint = FakeGCSStore.checkpoint
 
     assert checkpoint["completed"] is False
-    assert checkpoint["next_page_number"] == 51
+    assert checkpoint["next_page_token"] == "t51"
     assert checkpoint["row_count"] == 50
     assert len(checkpoint["page_hashes"]) == 50
 
@@ -250,7 +238,7 @@ def test_resume_after_interruption_at_page_50(monkeypatch):
     checkpoint = FakeGCSStore.checkpoint
 
     assert checkpoint["completed"] is True
-    assert checkpoint["next_page_number"] == 75
+    assert checkpoint["next_page_token"] is None
     assert checkpoint["row_count"] == 75
     assert len(checkpoint["page_hashes"]) == 75
 
@@ -267,7 +255,7 @@ def test_completed_checkpoint_does_not_fetch_again():
         "logical_date": "2026-12-28",
         "updated_after": "2026-12-28T00:00:00Z",
         "updated_before": "2026-12-29T00:00:00Z",
-        "next_page_number": 75,
+        "next_page_token": None,
         "row_count": 75,
         "page_hashes": [
             hashlib.sha256(

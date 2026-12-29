@@ -1,6 +1,5 @@
 import hashlib
 import json
-from datetime import datetime, timezone
 
 from google.api_core.exceptions import PreconditionFailed
 from google.cloud import storage
@@ -62,7 +61,6 @@ class GCSExtractionStore:
             "status_code": api_page.status_code,
             "request_url": api_page.request_url,
             "request_params": api_page.request_params,
-            "response_headers": api_page.response_headers,
             "raw_object": page_path,
             "raw_sha256": hashlib.sha256(
                 api_page.raw_body
@@ -139,9 +137,6 @@ class GCSExtractionStore:
             "manifest": manifest_path,
             "row_count": manifest["row_count"],
             "checksum": manifest["checksum"],
-            "completed_at": datetime.now(
-                timezone.utc
-            ).isoformat(),
         })
 
         self._upload_immutable(

@@ -50,102 +50,43 @@ def build_client(payload):
     return client
 
 
-def make_payload(page, next_page, has_more, total_matching=1000):
-    return {
-        "data": [{"order_id": f"ORD-{page}"}],
-        "pagination": {
-            "page": page,
-            "page_size": 500,
-            "returned": 1,
-            "total_matching": total_matching,
-            "has_more": has_more,
-            "next_page": next_page,
-        },
-    }
+def make_payload(next_token):
+    return {"data": [{"order_id": "ORD-1"}], "next_page_token": next_token}
 
 
-def test_first_page_uses_page_number_one():
-    client = build_client(
-        make_payload(1, 2, True)
-    )
-
-    result = client.fetch_page(
+def fetch(client, page_token=None):
+    return client.fetch_page(
         "2026-12-28T00:00:00Z",
         "2026-12-29T00:00:00Z",
-        page=1,
+        page_token=page_token,
     )
 
-    params = client.session.calls[0][1]["params"]
 
-    assert params["page"] == 1
+def test_first_page_sends_no_token():
+    client = build_client(make_payload("abc"))
+    result = fetch(client)
+    params = client.session.calls[0][1]["params"]
+    assert "page_token" not in params
     assert params["page_size"] == 500
-    assert "page_token" not in params
-    assert result.payload["pagination"]["next_page"] == 2
+    assert result.payload["next_page_token"] == "abc"
 
 
-def test_next_page_sends_page_number():
-    client = build_client(
-        make_payload(2, 3, True)
-    )
-
-    client.fetch_page(
-        "2026-12-28T00:00:00Z",
-        "2026-12-29T00:00:00Z",
-        page=2,
-    )
-
-    params = client.session.calls[0][1]["params"]
-
-    assert params["page"] == 2
-    assert "page_token" not in params
+def test_next_page_sends_token():
+    client = build_client(make_payload("def"))
+    fetch(client, "abc")
+    assert client.session.calls[0][1]["params"]["page_token"] == "abc"
 
 
-def test_final_page_has_null_next_page():
-    client = build_client(
-        make_payload(3, None, False, total_matching=3)
-    )
-
-    result = client.fetch_page(
-        "2026-12-28T00:00:00Z",
-        "2026-12-29T00:00:00Z",
-        page=3,
-    )
-
-    pagination = result.payload["pagination"]
-
-    assert pagination["has_more"] is False
-    assert pagination["next_page"] is None
+def test_final_page_has_null_token():
+    result = fetch(build_client(make_payload(None)), "abc")
+    assert result.payload["next_page_token"] is None
 
 
-def test_missing_pagination_is_rejected():
-    client = build_client({
-        "data": [],
-    })
-
-    with pytest.raises(ValueError, match="pagination"):
-        client.fetch_page(
-            "2026-12-28T00:00:00Z",
-            "2026-12-29T00:00:00Z",
-            page=1,
-        )
+def test_missing_token_field_is_rejected():
+    with pytest.raises(ValueError, match="next_page_token"):
+        fetch(build_client({"data": []}))
 
 
-def test_non_integer_next_page_is_rejected():
-    client = build_client({
-        "data": [],
-        "pagination": {
-            "page": 1,
-            "page_size": 500,
-            "returned": 0,
-            "total_matching": 0,
-            "has_more": True,
-            "next_page": "page-2",
-        },
-    })
-
-    with pytest.raises(ValueError):
-        client.fetch_page(
-            "2026-12-28T00:00:00Z",
-            "2026-12-29T00:00:00Z",
-            page=1,
-        )
+def test_repeated_token_is_rejected():
+    with pytest.raises(ValueError, match="advance"):
+        fetch(build_client(make_payload("abc")), "abc")

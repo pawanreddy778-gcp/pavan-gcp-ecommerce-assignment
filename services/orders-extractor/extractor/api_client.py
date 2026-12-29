@@ -1,4 +1,3 @@
-
 import email.utils
 import random
 import time
@@ -85,18 +84,16 @@ class OrdersAPIClient:
         self,
         updated_after,
         updated_before,
-        page: int = 1,
+        page_token: Optional[str] = None,
     ):
-        if not isinstance(page, int) or page < 1:
-            raise ValueError("page must be a positive integer")
-
         url = f"{self.base_url}/v1/orders"
         params = {
             "updated_after": updated_after,
             "updated_before": updated_before,
-            "page": page,
             "page_size": self.page_size,
         }
+        if page_token:
+            params["page_token"] = page_token
 
         for attempt in range(self.max_retries + 1):
             self.rate_limiter.wait()
@@ -147,43 +144,17 @@ class OrdersAPIClient:
                     "Orders API response is missing data array"
                 )
 
-            pagination = payload.get("pagination")
-            if not isinstance(pagination, dict):
+            if "next_page_token" not in payload:
                 raise ValueError(
-                    "Orders API response is missing pagination object"
+                    "Orders API response is missing next_page_token"
                 )
 
-            required = {
-                "page",
-                "page_size",
-                "returned",
-                "total_matching",
-                "has_more",
-                "next_page",
-            }
-            if not required.issubset(pagination):
-                raise ValueError(
-                    "Orders API pagination metadata is incomplete"
-                )
-
-            if pagination["page"] != page:
-                raise ValueError(
-                    "Orders API returned an unexpected page number"
-                )
-
-            if not isinstance(pagination["has_more"], bool):
-                raise ValueError("has_more must be a boolean")
-
-            next_page = pagination["next_page"]
-            if pagination["has_more"]:
-                if not isinstance(next_page, int) or next_page <= page:
-                    raise ValueError(
-                        "Invalid next_page in pagination metadata"
-                    )
-            elif next_page is not None:
-                raise ValueError(
-                    "next_page must be null when has_more is false"
-                )
+            next_token = payload["next_page_token"]
+            if next_token is not None:
+                if not isinstance(next_token, str) or not next_token:
+                    raise ValueError("Invalid next_page_token")
+                if next_token == page_token:
+                    raise ValueError("next_page_token did not advance")
 
             return APIPage(
                 payload=payload,

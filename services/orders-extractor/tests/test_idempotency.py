@@ -109,3 +109,22 @@ def test_immutable_page_conflict_is_detected():
             "test/page.json",
             b"different-content",
         )
+
+def test_rerun_tolerates_new_headers_and_existing_marker():
+    store = GCSExtractionStore.__new__(GCSExtractionStore)
+    store.bucket = FakeBucket()
+    manifest = {"row_count": 1, "checksum": "x"}
+
+    for date_header in ("first", "second"):
+        page = APIPage(
+            payload={"data": [{}]},
+            raw_body=b"{}",
+            status_code=200,
+            response_headers={"date": date_header},
+            request_url="https://example.com/v1/orders",
+            request_params={},
+        )
+        store.write_raw_page("orders-api/w", 1, page)
+        store.write_completion_marker("orders-api/w", manifest)
+
+    assert len(store.bucket.objects) == 4

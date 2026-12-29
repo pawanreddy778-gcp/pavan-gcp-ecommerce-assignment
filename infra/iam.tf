@@ -15,7 +15,7 @@ resource "google_storage_bucket_iam_member" "extractor_landing" {
 # Orders extractor: write raw responses
 resource "google_storage_bucket_iam_member" "extractor_raw" {
   bucket = google_storage_bucket.raw.name
-  role   = "roles/storage.objectCreator"
+  role   = "roles/storage.objectUser"
   member = "serviceAccount:${google_service_account.application["orders_extractor"].email}"
 }
 
@@ -101,4 +101,12 @@ resource "google_project_iam_member" "airflow_dataproc_editor" {
   project = var.project_id
   role    = "roles/dataproc.editor"
   member  = "serviceAccount:${google_service_account.application["airflow"].email}"
+}
+
+resource "google_cloud_run_v2_service_iam_member" "extractor_invokes_orders_api" {
+  project  = var.project_id
+  location = var.region
+  name     = google_cloud_run_v2_service.orders_api.name
+  role     = "roles/run.invoker"
+  member   = "serviceAccount:${google_service_account.application["orders_extractor"].email}"
 }

@@ -1,4 +1,3 @@
-
 import hashlib
 import json
 import logging
@@ -146,35 +145,23 @@ def run_extraction():
         return
 
     if checkpoint:
-        # Resume using the deployed API's page-number pagination.
-        # A prior cursor checkpoint can be resumed using its
-        # already-recorded sequential page number.
-        next_page_number = int(
-            checkpoint.get("next_page_number", 1)
-        )
-
+        page_token = checkpoint.get("next_page_token")
         total_rows = int(checkpoint.get("row_count", 0))
         page_hashes = list(checkpoint.get("page_hashes", []))
 
-        if next_page_number < 1:
+        if page_hashes and not page_token:
             raise RuntimeError(
-                "Checkpoint contains an invalid next_page_number"
-            )
-
-        if page_hashes and next_page_number <= len(page_hashes):
-            raise RuntimeError(
-                "Checkpoint page number conflicts with committed pages"
+                "Incomplete checkpoint has no next_page_token"
             )
 
         log_event(
             "extraction_resuming",
-            next_page_number=next_page_number,
             rows_already_saved=total_rows,
             committed_pages=len(page_hashes),
         )
 
     else:
-        next_page_number = 1
+        page_token = None
         total_rows = 0
         page_hashes = []
 
@@ -183,7 +170,7 @@ def run_extraction():
         "logical_date": str(settings.logical_date),
         "updated_after": start_text,
         "updated_before": end_text,
-        "next_page_number": next_page_number,
+        "next_page_token": page_token,
         "row_count": total_rows,
         "page_hashes": page_hashes,
         "completed": False,
@@ -198,7 +185,9 @@ def run_extraction():
     pages_processed_this_run = 0
 
     while True:
-        if next_page_number > settings.max_pages:
+        page_number = len(page_hashes) + 1
+
+        if page_number > settings.max_pages:
             raise RuntimeError(
                 "Maximum page limit exceeded"
             )
@@ -206,33 +195,15 @@ def run_extraction():
         api_page = api_client.fetch_page(
             updated_after=start_text,
             updated_before=end_text,
-            page=next_page_number,
+            page_token=page_token,
         )
 
         page_data = api_page.payload["data"]
-        pagination = api_page.payload["pagination"]
-
-        if pagination["page"] != next_page_number:
-            raise RuntimeError(
-                "API returned a page number different from the requested page"
-            )
-
-        has_more = pagination["has_more"]
-        returned_next_page = pagination["next_page"]
-
-        if has_more and returned_next_page != next_page_number + 1:
-            raise RuntimeError(
-                "API returned an unexpected next_page value"
-            )
-
-        if not has_more and returned_next_page is not None:
-            raise RuntimeError(
-                "API returned next_page although has_more is false"
-            )
+        page_token = api_page.payload["next_page_token"]
 
         metadata = store.write_raw_page(
             run_prefix=run_prefix,
-            page_number=next_page_number,
+            page_number=page_number,
             api_page=api_page,
         )
 
@@ -241,14 +212,14 @@ def run_extraction():
 
         pages_processed_this_run += 1
 
-        completed = not has_more
+        completed = page_token is None
 
         log_event(
             "page_extracted",
-            page_number=next_page_number,
+            page_number=page_number,
             page_rows=len(page_data),
             total_rows=total_rows,
-            has_next_page=has_more,
+            has_next_page=not completed,
             raw_object=metadata["raw_object"],
         )
 
@@ -256,11 +227,7 @@ def run_extraction():
             "logical_date": str(settings.logical_date),
             "updated_after": start_text,
             "updated_before": end_text,
-            "next_page_number": (
-                next_page_number
-                if completed
-                else returned_next_page
-            ),
+            "next_page_token": page_token,
             "row_count": total_rows,
             "page_hashes": page_hashes,
             "completed": completed,
@@ -288,8 +255,6 @@ def run_extraction():
 
         if completed:
             break
-
-        next_page_number = returned_next_page
 
     manifest = build_manifest(
         settings.logical_date,
