@@ -1,0 +1,11 @@
++------------------------------------+-------------+--------+
+|             check_name             | failed_rows | passed |
++------------------------------------+-------------+--------+
+| reconciliation_mismatch_under_1pct |           0 |   true |
+| fx_complete                        |           0 |   true |
+| orders_unique                      |           0 |   true |
+| items_unique                       |           0 |   true |
+| orders_range                       |           0 |   true |
+| orders_not_null                    |           0 |   true |
+| orders_volume                      |           0 |   true |
++------------------------------------+-------------+--------+
