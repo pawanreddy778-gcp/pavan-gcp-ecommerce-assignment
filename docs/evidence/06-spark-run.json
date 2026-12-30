@@ -1,0 +1,1 @@
+{"run_id": "20261230-102200", "start": "2026-12-01", "end": "2026-12-02", "orders_read": 33335, "orders_bad": 0, "order_items_read": 83313, "order_items_bad": 42, "customers_read": 600000, "customers_bad": 0, "orders_published": 1083, "fx_missing": 0, "reconciliation": {"order_pending": 32249, "matched": 1082, "items_pending": 1}}
