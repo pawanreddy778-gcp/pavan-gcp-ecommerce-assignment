@@ -1,0 +1,64 @@
+version: "3.8"
+x-airflow: &airflow
+  image: apache/airflow:2.10.5-python3.11
+  environment:
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${DB_PASSWORD}@postgres/airflow
+    AIRFLOW__WEBSERVER__SECRET_KEY: ${SECRET_KEY}
+    AIRFLOW_CONN_GOOGLE_CLOUD_DEFAULT: google-cloud-platform://
+    ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL}
+  volumes:
+    - ./dags:/opt/airflow/dags
+    - ./sql:/opt/airflow/sql
+    - ./logs:/opt/airflow/logs
+
+services:
+  postgres:
+    image: postgres:16
+    restart: always
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: airflow
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "airflow"]
+      interval: 5s
+      retries: 20
+
+  init:
+    <<: *airflow
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - >
+        airflow db migrate &&
+        airflow users create --username admin --password "${ADMIN_PASSWORD}"
+        --firstname a --lastname b --role Admin --email admin@example.com &&
+        airflow pools set orders_api 1 "one extraction at a time"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  scheduler:
+    <<: *airflow
+    command: scheduler
+    restart: always
+    depends_on:
+      init:
+        condition: service_completed_successfully
+
+  webserver:
+    <<: *airflow
+    command: webserver
+    restart: always
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      init:
+        condition: service_completed_successfully
+
+volumes:
+  db:
